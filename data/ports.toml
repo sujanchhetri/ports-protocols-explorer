@@ -1,0 +1,1014 @@
+# Ports & Protocols Explorer: the port table.
+#
+# Every port links to its row in the IANA Service Name and Transport Protocol Port Number
+# Registry (the builder makes that link from `port`), plus the spec or official docs in `spec`.
+# Facts were checked against those pages; quotes in "…" are from them.
+#
+# Fields
+#   port      1–65535
+#   proto     the transport the service actually uses: "tcp", "udp" or "both"
+#   name      short display name
+#   iana_name service name(s) in the IANA registry ("" if the port isn't registered)
+#   iana      transports IANA registers for that name: any of "tcp", "udp", "sctp" ([] if none)
+#   cat       a category id from the [[category]] list
+#   enc       "plain" (cleartext by design), "secure" (encrypted by design), "mixed" (optional/upgradable)
+#   what      what it's for
+#   secure    the secure alternative, or how to encrypt it
+#   risk      what to think about before exposing it to the internet
+#   spec      https link to the RFC or official docs (optional)
+#   spec_title
+#   more      extra sources: [{ t = "title", u = "https://…" }]
+
+[[category]]
+id = "web"
+label = "Web"
+
+[[category]]
+id = "mail"
+label = "Mail"
+
+[[category]]
+id = "remote"
+label = "Remote access"
+
+[[category]]
+id = "files"
+label = "File transfer"
+
+[[category]]
+id = "core"
+label = "Core network"
+
+[[category]]
+id = "auth"
+label = "Directory & auth"
+
+[[category]]
+id = "data"
+label = "Databases & caches"
+
+[[category]]
+id = "messaging"
+label = "Messaging & IoT"
+
+[[category]]
+id = "vpn"
+label = "VPN & tunnels"
+
+[[category]]
+id = "realtime"
+label = "Voice & real-time"
+
+[[category]]
+id = "ops"
+label = "Ops & routing"
+
+[[category]]
+id = "windows"
+label = "Windows"
+
+[[category]]
+id = "devices"
+label = "Printers & discovery"
+
+# ─── 0–1023: system ports ────────────────────────────────────────────────
+
+[[port]]
+port = 20
+proto = "tcp"
+name = "FTP data"
+iana_name = "ftp-data"
+iana = ["tcp", "udp", "sctp"]
+cat = "files"
+enc = "plain"
+what = "FTP's default data connection. RFC 959: \"The server-process default data port is the port adjacent to the control connection port (i.e., L-1).\""
+secure = "Add TLS to FTP (RFC 4217, Securing FTP with TLS) or move file transfer onto SSH (port 22)."
+risk = "Plain FTP moves files unencrypted, and RFC 959 leaves hiding the password to the user-FTP process. Keep it off the internet."
+spec = "https://www.rfc-editor.org/rfc/rfc959.html"
+spec_title = "RFC 959 · File Transfer Protocol (FTP)"
+more = [{ t = "RFC 4217 · Securing FTP with TLS", u = "https://www.rfc-editor.org/rfc/rfc4217.html" }]
+
+[[port]]
+port = 21
+proto = "tcp"
+name = "FTP control"
+iana_name = "ftp"
+iana = ["tcp", "udp", "sctp"]
+cat = "files"
+enc = "plain"
+what = "FTP's command channel. RFC 959 assigns it service port 21; FTP's objective is \"to transfer data reliably and efficiently\"."
+secure = "RFC 4217 upgrades this same port to TLS with the AUTH command. SSH-based transfer on 22 is the other route."
+risk = "Logins and files cross the wire in the clear on plain FTP. Don't publish a plain FTP server."
+spec = "https://www.rfc-editor.org/rfc/rfc959.html"
+spec_title = "RFC 959 · File Transfer Protocol (FTP)"
+more = [{ t = "RFC 4217 · Securing FTP with TLS", u = "https://www.rfc-editor.org/rfc/rfc4217.html" }]
+
+[[port]]
+port = 22
+proto = "tcp"
+name = "SSH"
+iana_name = "ssh"
+iana = ["tcp", "udp", "sctp"]
+cat = "remote"
+enc = "secure"
+what = "\"A protocol for secure remote login and other secure network services over an insecure network\" (RFC 4251)."
+secure = "Already encrypted. Use keys: RFC 4252 makes \"publickey\" the only required authentication method."
+risk = "Internet-facing SSH gets constant password guessing. Use keys, turn off password login and keep it patched."
+spec = "https://www.rfc-editor.org/rfc/rfc4251.txt"
+spec_title = "RFC 4251 · The Secure Shell (SSH) Protocol Architecture"
+more = [{ t = "RFC 4252 · SSH Authentication Protocol", u = "https://www.rfc-editor.org/rfc/rfc4252.html" }]
+
+[[port]]
+port = 23
+proto = "tcp"
+name = "Telnet"
+iana_name = "telnet"
+iana = ["tcp", "udp"]
+cat = "remote"
+enc = "plain"
+what = "The original remote terminal: \"a fairly general, bi-directional, eight-bit byte oriented communications facility\" (RFC 854)."
+secure = "Use SSH on 22. RFC 4251 says SSH gives \"a much higher level of security than that offered by older solutions (e.g., telnet)\"."
+risk = "RFC 854 defines no encryption, so anyone on the path can read the session, passwords included. Never expose it."
+spec = "https://www.rfc-editor.org/rfc/rfc854.html"
+spec_title = "RFC 854 · Telnet Protocol Specification"
+more = [{ t = "RFC 4251 · SSH Protocol Architecture", u = "https://www.rfc-editor.org/rfc/rfc4251.txt" }]
+
+[[port]]
+port = 25
+proto = "tcp"
+name = "SMTP"
+iana_name = "smtp"
+iana = ["tcp", "udp"]
+cat = "mail"
+enc = "mixed"
+what = "Server-to-server mail relay. \"The objective of the Simple Mail Transfer Protocol (SMTP) is to transfer mail reliably and efficiently\" (RFC 5321)."
+secure = "STARTTLS (RFC 3207) upgrades the session to TLS. Mail clients should submit on 465 with implicit TLS instead (RFC 8314)."
+risk = "Only mail servers need 25 open inbound. Laptops and web servers don't."
+spec = "https://www.rfc-editor.org/rfc/rfc5321.html"
+spec_title = "RFC 5321 · Simple Mail Transfer Protocol"
+more = [{ t = "RFC 3207 · SMTP over TLS", u = "https://www.rfc-editor.org/rfc/rfc3207.html" }]
+
+[[port]]
+port = 53
+proto = "both"
+name = "DNS"
+iana_name = "domain"
+iana = ["tcp", "udp"]
+cat = "core"
+enc = "plain"
+what = "Turns names into addresses. RFC 1035: UDP is \"the recommended method for standard queries\", zone transfers need TCP, and UDP messages are capped at 512 bytes."
+secure = "DNS over TLS on 853 (RFC 7858) encrypts the hop to your resolver."
+risk = "Authoritative servers must be reachable. A recursive resolver should answer only your own networks."
+spec = "https://www.rfc-editor.org/rfc/rfc1035.html"
+spec_title = "RFC 1035 · Domain Names: Implementation and Specification"
+more = [{ t = "RFC 7858 · DNS over TLS", u = "https://www.rfc-editor.org/rfc/rfc7858.html" }]
+
+[[port]]
+port = 67
+proto = "udp"
+name = "DHCP server"
+iana_name = "bootps"
+iana = ["tcp", "udp"]
+cat = "core"
+enc = "plain"
+what = "Where DHCP (and BOOTP before it) servers listen. \"DHCP messages from a client to a server are sent to the 'DHCP server' port (67)\" (RFC 2131)."
+secure = "The base protocol has no encryption. Keep DHCP on the local segment it serves."
+risk = "Belongs on the LAN only. There's no reason for it to answer the internet."
+spec = "https://www.rfc-editor.org/rfc/rfc2131.html"
+spec_title = "RFC 2131 · Dynamic Host Configuration Protocol"
+more = [{ t = "RFC 951 · Bootstrap Protocol (BOOTP)", u = "https://www.rfc-editor.org/rfc/rfc951.html" }]
+
+[[port]]
+port = 68
+proto = "udp"
+name = "DHCP client"
+iana_name = "bootpc"
+iana = ["tcp", "udp"]
+cat = "core"
+enc = "plain"
+what = "The client end of DHCP: servers reply to the 'DHCP client' port 68. BOOTP reserved the 67/68 pair (RFC 951)."
+secure = "Same as 67: a local-network protocol with no encryption of its own."
+risk = "Nothing to expose. Clients only need it on the LAN."
+spec = "https://www.rfc-editor.org/rfc/rfc2131.html"
+spec_title = "RFC 2131 · Dynamic Host Configuration Protocol"
+more = [{ t = "RFC 951 · Bootstrap Protocol (BOOTP)", u = "https://www.rfc-editor.org/rfc/rfc951.html" }]
+
+[[port]]
+port = 69
+proto = "udp"
+name = "TFTP"
+iana_name = "tftp"
+iana = ["tcp", "udp"]
+cat = "files"
+enc = "plain"
+what = "\"A simple protocol to transfer files\" (RFC 1350), used for network boot and device configs. Read and write requests go to 69."
+secure = "RFC 1350's security section notes it \"includes no login or access control mechanisms\". Keep it on an isolated boot or management network."
+risk = "Anyone who can reach it can fetch whatever it serves."
+spec = "https://www.rfc-editor.org/rfc/rfc1350.html"
+spec_title = "RFC 1350 · The TFTP Protocol (Revision 2)"
+
+[[port]]
+port = 80
+proto = "tcp"
+name = "HTTP"
+iana_name = "http"
+iana = ["tcp", "udp", "sctp"]
+cat = "web"
+enc = "plain"
+what = "The web. RFC 9110: for http URIs, \"TCP port 80 (the reserved port for WWW services) is the default\"."
+secure = "Serve HTTPS on 443 and keep 80 only to redirect there."
+risk = "Fine to expose for a public site, but anything sent here can be read or changed in transit."
+spec = "https://www.rfc-editor.org/rfc/rfc9110.html"
+spec_title = "RFC 9110 · HTTP Semantics"
+
+[[port]]
+port = 88
+proto = "both"
+name = "Kerberos"
+iana_name = "kerberos"
+iana = ["tcp", "udp"]
+cat = "auth"
+enc = "secure"
+what = "Ticket-based network authentication (Kerberos V5). KDCs \"MUST accept UDP requests and SHOULD listen for them on port 88\", and the same for TCP (RFC 4120 §7.2)."
+secure = "Kerberos is itself the authentication protocol."
+risk = "KDCs (often your domain controllers) belong on the internal network."
+spec = "https://www.rfc-editor.org/rfc/rfc4120.html"
+spec_title = "RFC 4120 · The Kerberos Network Authentication Service (V5)"
+
+[[port]]
+port = 110
+proto = "tcp"
+name = "POP3"
+iana_name = "pop3"
+iana = ["tcp", "udp"]
+cat = "mail"
+enc = "plain"
+what = "Downloads mail from a maildrop. \"The server host starts the POP3 service by listening on TCP port 110\" (RFC 1939)."
+secure = "POP3S on 995. RFC 8314 recommends Implicit TLS for POP, IMAP and submission."
+risk = "RFC 1939: \"Use of the PASS command sends passwords in the clear over the network.\""
+spec = "https://www.rfc-editor.org/rfc/rfc1939.html"
+spec_title = "RFC 1939 · Post Office Protocol, Version 3"
+more = [{ t = "RFC 8314 · Cleartext Considered Obsolete", u = "https://www.rfc-editor.org/rfc/rfc8314.html" }]
+
+[[port]]
+port = 123
+proto = "udp"
+name = "NTP"
+iana_name = "ntp"
+iana = ["tcp", "udp"]
+cat = "core"
+enc = "plain"
+what = "\"Widely used to synchronize computer clocks in the Internet\" (RFC 5905). Servers use the NTP port, 123."
+secure = "Network Time Security (RFC 8915) uses TLS for key exchange to add cryptographic security to client-server NTP."
+risk = "Clients only need outbound 123. Open it inbound only on a time server you mean to run."
+spec = "https://www.rfc-editor.org/rfc/rfc5905.html"
+spec_title = "RFC 5905 · Network Time Protocol Version 4"
+more = [{ t = "RFC 8915 · Network Time Security for NTP", u = "https://www.rfc-editor.org/rfc/rfc8915.txt" }]
+
+[[port]]
+port = 135
+proto = "tcp"
+name = "RPC Endpoint Mapper"
+iana_name = "epmap"
+iana = ["tcp", "udp"]
+cat = "windows"
+enc = "plain"
+what = "Windows RPC: \"RPC clients rely on the RPC endpoint mapper to tell them which dynamic port or ports were assigned to the server.\""
+secure = "No encrypted replacement port. Keep RPC inside your network."
+risk = "Block it at the internet edge."
+spec = "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/service-overview-and-network-port-requirements"
+spec_title = "Microsoft Learn · Service overview and network port requirements"
+
+[[port]]
+port = 137
+proto = "udp"
+name = "NetBIOS name service"
+iana_name = "netbios-ns"
+iana = ["tcp", "udp"]
+cat = "windows"
+enc = "plain"
+what = "NetBIOS names over TCP/IP. RFC 1002 sets NAME_SERVICE_UDP_PORT to 137."
+secure = "Microsoft: \"The NetBIOS ports that are listed here are optional. Windows 2000 and newer clients can work over port 445.\""
+risk = "Legacy LAN protocol. Block it at the edge."
+spec = "https://www.rfc-editor.org/rfc/rfc1002.html"
+spec_title = "RFC 1002 · NetBIOS on TCP/UDP: Detailed Specifications"
+more = [{ t = "Microsoft Learn · Service overview and network port requirements", u = "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/service-overview-and-network-port-requirements" }]
+
+[[port]]
+port = 139
+proto = "tcp"
+name = "NetBIOS session"
+iana_name = "netbios-ssn"
+iana = ["tcp", "udp"]
+cat = "windows"
+enc = "plain"
+what = "The NetBIOS session service over TCP. RFC 1002 sets SSN_SRVC_TCP_PORT to 139."
+secure = "Microsoft lists it as optional: Windows 2000 and newer can use SMB directly on 445."
+risk = "Legacy LAN protocol. Block it at the edge."
+spec = "https://www.rfc-editor.org/rfc/rfc1002.html"
+spec_title = "RFC 1002 · NetBIOS on TCP/UDP: Detailed Specifications"
+more = [{ t = "Microsoft Learn · Service overview and network port requirements", u = "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/service-overview-and-network-port-requirements" }]
+
+[[port]]
+port = 143
+proto = "tcp"
+name = "IMAP"
+iana_name = "imap"
+iana = ["tcp"]
+cat = "mail"
+enc = "mixed"
+what = "Read and manage mail on the server. RFC 9051: \"an IMAP4rev2 server listens on port 143 (cleartext port) or port 993 (Implicit TLS port).\""
+secure = "IMAPS on 993. RFC 8314 recommends Implicit TLS for mail access."
+risk = "Cleartext unless upgraded with STARTTLS. Prefer 993 for anything reachable from outside."
+spec = "https://www.rfc-editor.org/rfc/rfc9051.html"
+spec_title = "RFC 9051 · IMAP Version 4rev2"
+more = [{ t = "RFC 8314 · Cleartext Considered Obsolete", u = "https://www.rfc-editor.org/rfc/rfc8314.html" }]
+
+[[port]]
+port = 161
+proto = "udp"
+name = "SNMP"
+iana_name = "snmp"
+iana = ["tcp", "udp"]
+cat = "ops"
+enc = "mixed"
+what = "Monitor and control network devices. Command responders (agents) listen on UDP 161 (RFC 3417)."
+secure = "SNMPv3's User-based Security Model (RFC 3414) protects against modification of information and masquerade."
+risk = "SNMP can reveal, and with write access change, device configuration. Never expose it."
+spec = "https://www.rfc-editor.org/rfc/rfc3411.html"
+spec_title = "RFC 3411 · Architecture for SNMP Management Frameworks"
+more = [
+  { t = "RFC 3417 · Transport Mappings for SNMP", u = "https://www.rfc-editor.org/rfc/rfc3417.html" },
+  { t = "RFC 3414 · User-based Security Model for SNMPv3", u = "https://www.rfc-editor.org/rfc/rfc3414.html" },
+]
+
+[[port]]
+port = 162
+proto = "udp"
+name = "SNMP traps"
+iana_name = "snmptrap"
+iana = ["tcp", "udp"]
+cat = "ops"
+enc = "mixed"
+what = "Where notification receivers listen for traps and informs: UDP 162 (RFC 3417)."
+secure = "Use SNMPv3 with USM (RFC 3414) for notifications too."
+risk = "Your monitoring server needs it from your devices only."
+spec = "https://www.rfc-editor.org/rfc/rfc3417.html"
+spec_title = "RFC 3417 · Transport Mappings for SNMP"
+more = [{ t = "RFC 3414 · User-based Security Model for SNMPv3", u = "https://www.rfc-editor.org/rfc/rfc3414.html" }]
+
+[[port]]
+port = 179
+proto = "tcp"
+name = "BGP"
+iana_name = "bgp"
+iana = ["tcp", "udp", "sctp"]
+cat = "ops"
+enc = "plain"
+what = "Routers \"exchange network reachability information with other BGP systems\". \"BGP listens on TCP port 179\" (RFC 4271)."
+secure = "RFC 4271: an implementation \"MUST support the authentication mechanism specified in RFC 2385\"."
+risk = "Only your configured peers should be able to reach it."
+spec = "https://www.rfc-editor.org/rfc/rfc4271.html"
+spec_title = "RFC 4271 · A Border Gateway Protocol 4 (BGP-4)"
+
+[[port]]
+port = 389
+proto = "tcp"
+name = "LDAP"
+iana_name = "ldap"
+iana = ["tcp", "udp"]
+cat = "auth"
+enc = "mixed"
+what = "Directory access: users, groups, address books. RFC 4511 recommends a listener on \"the IANA-assigned LDAP port, 389\"."
+secure = "StartTLS (RFC 4513). A simple name/password bind \"is not suitable for authentication in environments without confidentiality protection\"."
+risk = "Directories hold your whole org chart. Keep them internal."
+spec = "https://www.rfc-editor.org/rfc/rfc4511.html"
+spec_title = "RFC 4511 · LDAP: The Protocol"
+more = [{ t = "RFC 4513 · LDAP Authentication Methods and Security Mechanisms", u = "https://www.rfc-editor.org/rfc/rfc4513.html" }]
+
+[[port]]
+port = 443
+proto = "both"
+name = "HTTPS"
+iana_name = "https"
+iana = ["tcp", "udp", "sctp"]
+cat = "web"
+enc = "secure"
+what = "HTTP over TLS. RFC 9110: for https URIs, \"TCP port 443 (the reserved port for HTTP over TLS) is the default\". IANA registers the name on UDP 443 too."
+secure = "Already encrypted. HTTP/3 maps HTTP onto QUIC (RFC 9114), and Microsoft's SMB over QUIC uses UDP 443 by default."
+risk = "The port everyone expects open. What matters is the software behind it."
+spec = "https://www.rfc-editor.org/rfc/rfc9110.html"
+spec_title = "RFC 9110 · HTTP Semantics"
+more = [
+  { t = "RFC 9114 · HTTP/3", u = "https://www.rfc-editor.org/rfc/rfc9114.html" },
+  { t = "Microsoft Learn · Secure SMB traffic in Windows Server", u = "https://learn.microsoft.com/en-us/windows-server/storage/file-server/smb-secure-traffic" },
+]
+
+[[port]]
+port = 445
+proto = "tcp"
+name = "SMB"
+iana_name = "microsoft-ds"
+iana = ["tcp", "udp"]
+cat = "windows"
+enc = "mixed"
+what = "Windows file sharing. \"The SMB server SHOULD listen for connections on port 445\" ([MS-SMB])."
+secure = "For remote access Microsoft offers SMB over QUIC: UDP 443 with a TLS 1.3-encrypted tunnel."
+risk = "Microsoft: \"Block TCP port 445 inbound from the internet at your corporate hardware firewalls.\""
+spec = "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-smb/f906c680-330c-43ae-9a71-f854e24aeee6"
+spec_title = "Microsoft · [MS-SMB]: Transport"
+more = [{ t = "Microsoft Learn · Secure SMB traffic in Windows Server", u = "https://learn.microsoft.com/en-us/windows-server/storage/file-server/smb-secure-traffic" }]
+
+[[port]]
+port = 465
+proto = "tcp"
+name = "SMTP submission (TLS)"
+iana_name = "submissions · urd"
+iana = ["tcp"]
+cat = "mail"
+enc = "secure"
+what = "Mail clients sending outgoing mail over implicit TLS. RFC 8314: \"Historically, port 465 was briefly registered as the 'smtps' port\", was revoked, and is now also 'submissions'."
+secure = "TLS from the first byte. RFC 8314 recommends this over STARTTLS."
+risk = "Open it only on a mail server, and require authentication."
+spec = "https://www.rfc-editor.org/rfc/rfc8314.html"
+spec_title = "RFC 8314 · Cleartext Considered Obsolete: TLS for Email Submission and Access"
+
+[[port]]
+port = 500
+proto = "udp"
+name = "IKE (IPsec)"
+iana_name = "isakmp"
+iana = ["tcp", "udp"]
+cat = "vpn"
+enc = "secure"
+what = "IPsec's key exchange. \"IKE normally listens and sends on UDP port 500\" (RFC 7296)."
+secure = "IKE is itself the security handshake for IPsec."
+risk = "Open it only on VPN gateways."
+spec = "https://www.rfc-editor.org/rfc/rfc7296.html"
+spec_title = "RFC 7296 · Internet Key Exchange Protocol Version 2 (IKEv2)"
+
+[[port]]
+port = 514
+proto = "udp"
+name = "Syslog"
+iana_name = "syslog"
+iana = ["udp"]
+cat = "ops"
+enc = "plain"
+what = "Event and log messages (RFC 5424). \"This transport uses UDP port 514 for syslog\" (RFC 5426). TCP 514 is registered to a different service: rsh's 'shell'."
+secure = "Syslog over TLS on TCP 6514 (RFC 5425)."
+risk = "RFC 5426: the UDP mapping \"does not provide confidentiality of the messages in transit.\" Keep it internal."
+spec = "https://www.rfc-editor.org/rfc/rfc5426.html"
+spec_title = "RFC 5426 · Transmission of Syslog Messages over UDP"
+more = [
+  { t = "RFC 5424 · The Syslog Protocol", u = "https://www.rfc-editor.org/rfc/rfc5424.html" },
+  { t = "RFC 5425 · TLS Transport Mapping for Syslog", u = "https://www.rfc-editor.org/rfc/rfc5425.html" },
+]
+
+[[port]]
+port = 587
+proto = "tcp"
+name = "SMTP submission"
+iana_name = "submission"
+iana = ["tcp", "udp"]
+cat = "mail"
+enc = "mixed"
+what = "Mail clients submitting outgoing mail. \"Port 587 is reserved for email message submission\" (RFC 6409)."
+secure = "Use STARTTLS on 587, or Implicit TLS on 465, which RFC 8314 prefers."
+risk = "Requires authentication. Mail servers only."
+spec = "https://www.rfc-editor.org/rfc/rfc6409.html"
+spec_title = "RFC 6409 · Message Submission for Mail"
+more = [{ t = "RFC 8314 · Cleartext Considered Obsolete", u = "https://www.rfc-editor.org/rfc/rfc8314.html" }]
+
+[[port]]
+port = 631
+proto = "tcp"
+name = "IPP printing"
+iana_name = "ipp · ipps"
+iana = ["tcp", "udp"]
+cat = "devices"
+enc = "mixed"
+what = "The Internet Printing Protocol, \"an application-level protocol for distributed printing using Internet tools and technologies\" (RFC 8011)."
+secure = "IPP over HTTPS ('ipps', RFC 7472) uses the same port 631 and \"MUST use TLS/1.2 or a higher version\"."
+risk = "Printers and print servers belong on the LAN."
+spec = "https://www.rfc-editor.org/rfc/rfc8011.html"
+spec_title = "RFC 8011 · Internet Printing Protocol/1.1: Model and Semantics"
+more = [{ t = "RFC 7472 · IPP over HTTPS and the 'ipps' URI scheme", u = "https://www.rfc-editor.org/rfc/rfc7472.html" }]
+
+[[port]]
+port = 636
+proto = "tcp"
+name = "LDAPS"
+iana_name = "ldaps"
+iana = ["tcp", "udp"]
+cat = "auth"
+enc = "secure"
+what = "LDAP over TLS: IANA's description is \"ldap protocol over TLS/SSL (was sldap)\". Active Directory serves LDAPS on TCP 636 (and 3269)."
+secure = "Already encrypted. The IETF standards-track alternative is StartTLS on 389 (RFC 4513)."
+risk = "Still a directory: keep it internal."
+spec = "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-adts/8e73932f-70cf-46d6-88b1-8d9f86235e81"
+spec_title = "Microsoft · [MS-ADTS]: Using SSL/TLS"
+more = [{ t = "RFC 4513 · LDAP Authentication Methods and Security Mechanisms", u = "https://www.rfc-editor.org/rfc/rfc4513.html" }]
+
+[[port]]
+port = 853
+proto = "tcp"
+name = "DNS over TLS"
+iana_name = "domain-s"
+iana = ["tcp", "udp"]
+cat = "core"
+enc = "secure"
+what = "Encrypted DNS. A DoT server \"MUST listen for and accept TCP connections on port 853\" by default (RFC 7858). IANA lists UDP 853 for DNS over DTLS or QUIC."
+secure = "This is the encrypted form of plain DNS on 53."
+risk = "Fine for a public resolver. A private one should answer only your clients."
+spec = "https://www.rfc-editor.org/rfc/rfc7858.html"
+spec_title = "RFC 7858 · DNS over Transport Layer Security (TLS)"
+
+[[port]]
+port = 873
+proto = "tcp"
+name = "rsync daemon"
+iana_name = "rsync"
+iana = ["tcp", "udp"]
+cat = "files"
+enc = "plain"
+what = "rsync's daemon mode. rsyncd.conf(5): the port the daemon listens on \"defaults to 873\"."
+secure = "rsyncd.conf(5): \"Use ssh as the transport if you want encryption.\""
+risk = "\"The daemon protocol authenticates but does not encrypt the data stream.\""
+spec = "https://man7.org/linux/man-pages/man5/rsyncd.conf.5.html"
+spec_title = "rsyncd.conf(5) man page"
+
+[[port]]
+port = 990
+proto = "tcp"
+name = "FTPS (control)"
+iana_name = "ftps"
+iana = ["tcp", "udp"]
+cat = "files"
+enc = "secure"
+what = "IANA registers 990 as \"ftp protocol, control, over TLS/SSL\"."
+secure = "RFC 4217 standardizes TLS for FTP through AUTH on port 21. It never mentions 990."
+risk = "A file server: expose it only if you mean to serve files publicly."
+spec = "https://www.rfc-editor.org/rfc/rfc4217.html"
+spec_title = "RFC 4217 · Securing FTP with TLS"
+
+[[port]]
+port = 993
+proto = "tcp"
+name = "IMAPS"
+iana_name = "imaps"
+iana = ["tcp"]
+cat = "mail"
+enc = "secure"
+what = "IMAP over TLS. \"When a TCP connection is established for the 'imaps' service (default port 993), a TLS handshake begins immediately\" (RFC 8314)."
+secure = "Already TLS from the first byte."
+risk = "Expected on mail servers. Use strong passwords or app passwords."
+spec = "https://www.rfc-editor.org/rfc/rfc8314.html"
+spec_title = "RFC 8314 · Cleartext Considered Obsolete: TLS for Email Submission and Access"
+
+[[port]]
+port = 995
+proto = "tcp"
+name = "POP3S"
+iana_name = "pop3s"
+iana = ["tcp", "udp"]
+cat = "mail"
+enc = "secure"
+what = "POP3 over TLS. For 'pop3s' (default port 995), \"a TLS handshake begins immediately\" when the connection opens (RFC 8314)."
+secure = "Already TLS from the first byte."
+risk = "Expected on mail servers that still offer POP."
+spec = "https://www.rfc-editor.org/rfc/rfc8314.html"
+spec_title = "RFC 8314 · Cleartext Considered Obsolete: TLS for Email Submission and Access"
+
+# ─── 1024–49151: user ports ──────────────────────────────────────────────
+
+[[port]]
+port = 1194
+proto = "udp"
+name = "OpenVPN"
+iana_name = "openvpn"
+iana = ["tcp", "udp"]
+cat = "vpn"
+enc = "secure"
+what = "OpenVPN tunnels. OpenVPN Access Server's daemons listen \"using UDP port 1194 and TCP port 443\" by default."
+secure = "It is the encrypted tunnel."
+risk = "Meant to face the internet. Keep the server patched."
+spec = "https://openvpn.net/as-docs/tutorials/tutorial--openvpn-daemons-interface-and-ports.md"
+spec_title = "OpenVPN · Set the interface and ports for the OpenVPN daemons"
+
+[[port]]
+port = 1433
+proto = "tcp"
+name = "Microsoft SQL Server"
+iana_name = "ms-sql-s"
+iana = ["tcp", "udp"]
+cat = "data"
+enc = "mixed"
+what = "SQL Server's default instance. Microsoft: \"TCP port 1433 | The most common port allowed through the firewall.\""
+secure = "Microsoft: \"Limit the scope of the port opening to reduce how much your computer is exposed to malicious users.\""
+risk = "Microsoft marks opening it to any computer on the internet as \"Not recommended.\""
+spec = "https://learn.microsoft.com/en-us/sql/sql-server/install/configure-the-windows-firewall-to-allow-sql-server-access"
+spec_title = "Microsoft Learn · Configure the Windows Firewall to allow SQL Server access"
+
+[[port]]
+port = 1812
+proto = "udp"
+name = "RADIUS"
+iana_name = "radius"
+iana = ["tcp", "udp"]
+cat = "auth"
+enc = "mixed"
+what = "Authentication for network access (Wi-Fi, VPN, switches). \"The officially assigned port number for RADIUS is 1812\" (RFC 2865)."
+secure = "RADIUS over TLS (RFC 6614, experimental) uses TCP 2083."
+risk = "Passwords are hidden with an MD5-based method, which RFC 2865 says may not give sufficient confidentiality. Keep it to your NAS devices."
+spec = "https://www.rfc-editor.org/rfc/rfc2865.html"
+spec_title = "RFC 2865 · Remote Authentication Dial In User Service (RADIUS)"
+more = [{ t = "RFC 6614 · TLS Encryption for RADIUS", u = "https://www.rfc-editor.org/rfc/rfc6614.html" }]
+
+[[port]]
+port = 1813
+proto = "udp"
+name = "RADIUS accounting"
+iana_name = "radius-acct"
+iana = ["tcp", "udp"]
+cat = "auth"
+enc = "mixed"
+what = "Carries accounting information between a NAS and a shared accounting server: \"the UDP Destination Port field indicates 1813\" (RFC 2866)."
+secure = "RADIUS over TLS (RFC 6614) covers accounting too."
+risk = "Only your NAS devices should reach it."
+spec = "https://www.rfc-editor.org/rfc/rfc2866.html"
+spec_title = "RFC 2866 · RADIUS Accounting"
+more = [{ t = "RFC 6614 · TLS Encryption for RADIUS", u = "https://www.rfc-editor.org/rfc/rfc6614.html" }]
+
+[[port]]
+port = 1883
+proto = "tcp"
+name = "MQTT"
+iana_name = "mqtt"
+iana = ["tcp", "udp"]
+cat = "messaging"
+enc = "plain"
+what = "\"A Client Server publish/subscribe messaging transport protocol\", common in IoT. The spec: \"TCP ports 8883 and 1883 are registered with IANA for MQTT TLS and non-TLS communication respectively.\""
+secure = "Move to 8883: the spec strongly recommends servers that offer TLS use TCP 8883."
+risk = "An open broker without authentication lets anyone read or publish your topics."
+spec = "https://docs.oasis-open.org/mqtt/mqtt/v5.0/mqtt-v5.0.html"
+spec_title = "OASIS · MQTT Version 5.0"
+
+[[port]]
+port = 1900
+proto = "udp"
+name = "SSDP (UPnP)"
+iana_name = "ssdp"
+iana = ["tcp", "udp"]
+cat = "devices"
+enc = "plain"
+what = "UPnP discovery: \"a multicast variant of HTTP over UDP\", sent to 239.255.255.250:1900."
+secure = "Built for LAN discovery. Keep it there."
+risk = "It has no business answering the internet."
+spec = "https://upnp.org/specs/arch/UPnP-arch-DeviceArchitecture-v2.0.pdf"
+spec_title = "UPnP Device Architecture 2.0"
+
+[[port]]
+port = 2049
+proto = "tcp"
+name = "NFS"
+iana_name = "nfs"
+iana = ["tcp", "udp", "sctp"]
+cat = "files"
+enc = "mixed"
+what = "Network File System. \"Historically, NFSv2 and NFSv3 servers have resided on port 2049\", and NFSv4 uses it as its default (RFC 7530)."
+secure = "RPCSEC_GSS \"MUST be implemented\" for stronger NFSv4 security (RFC 7530). Deploying it is up to you."
+risk = "Never export file systems to the internet."
+spec = "https://www.rfc-editor.org/rfc/rfc7530.html"
+spec_title = "RFC 7530 · Network File System (NFS) Version 4 Protocol"
+
+[[port]]
+port = 2375
+proto = "tcp"
+name = "Docker API (plain)"
+iana_name = "docker"
+iana = ["tcp"]
+cat = "ops"
+enc = "plain"
+what = "Docker Engine's remote API with no encryption. Docker: \"The default port is 2376 if you're using TLS encrypted transport, or 2375 otherwise.\""
+secure = "Use 2376 with TLS."
+risk = "Docker warns that \"it's possible for remote non-root users to gain root access on the host\". \"Remote Access without TLS is not recommended.\""
+spec = "https://docs.docker.com/engine/daemon/remote-access"
+spec_title = "Docker Docs · Configure remote access for Docker daemon"
+
+[[port]]
+port = 2376
+proto = "tcp"
+name = "Docker API (TLS)"
+iana_name = "docker-s"
+iana = ["tcp"]
+cat = "ops"
+enc = "secure"
+what = "Docker Engine's remote API over TLS. IANA: \"Docker REST API (ssl)\"."
+secure = "Already TLS, with client certificates as in Docker's guide."
+risk = "Whoever holds the client keys can run anything on the daemon, which amounts to root on the host. Guard them like a root password."
+spec = "https://docs.docker.com/engine/security/protect-access/"
+spec_title = "Docker Docs · Protect the Docker daemon socket"
+more = [{ t = "Docker Docs · Configure remote access", u = "https://docs.docker.com/engine/daemon/remote-access" }]
+
+[[port]]
+port = 3306
+proto = "tcp"
+name = "MySQL"
+iana_name = "mysql"
+iana = ["tcp", "udp"]
+cat = "data"
+enc = "mixed"
+what = "\"3306/TCP | MySQL clients to the MySQL server (classic MySQL protocol)\". The X Protocol uses 33060."
+secure = "The default --ssl-mode=PREFERRED \"produces an encrypted connection if the other default settings are unchanged\". Require TLS for remote users."
+risk = "Keep databases off the internet and bind them to private interfaces."
+spec = "https://dev.mysql.com/doc/mysql-port-reference/en/mysql-port-reference-tables.html"
+spec_title = "MySQL · Port Reference Tables"
+more = [{ t = "MySQL · Configuring encrypted connections", u = "https://dev.mysql.com/doc/refman/8.4/en/using-encrypted-connections.html" }]
+
+[[port]]
+port = 3389
+proto = "tcp"
+name = "RDP"
+iana_name = "ms-wbt-server"
+iana = ["tcp", "udp"]
+cat = "remote"
+enc = "mixed"
+what = "Remote Desktop: \"listening on port 3389 by default\" (Microsoft)."
+secure = "Network Level Authentication \"completes user authentication before you establish a remote desktop connection and the logon screen appears.\""
+risk = "Don't publish RDP straight to the internet. Put it behind a VPN or a gateway."
+spec = "https://learn.microsoft.com/en-gb/windows-server/remote/remote-desktop-services/clients/change-listening-port"
+spec_title = "Microsoft Learn · Change the Remote Desktop listening port"
+more = [{ t = "Microsoft Learn · Configure Network Level Authentication", u = "https://learn.microsoft.com/pt-br/previous-versions/windows/it-pro/windows-server-2008-R2-and-2008/cc732713(v=ws.11)" }]
+
+[[port]]
+port = 3478
+proto = "both"
+name = "STUN / TURN"
+iana_name = "stun · turn · stun-behavior"
+iana = ["tcp", "udp"]
+cat = "realtime"
+enc = "mixed"
+what = "STUN \"serves as a tool for other protocols in dealing with NAT\", and TURN relays traffic when a direct path fails. \"The default port for STUN requests is 3478, for both TCP and UDP\" (RFC 8489)."
+secure = "\"The default port for TURN over TLS and TURN over DTLS is 5349\" (RFC 8656)."
+risk = "Require authentication on TURN so strangers can't use it as a relay."
+spec = "https://www.rfc-editor.org/rfc/rfc8489.html"
+spec_title = "RFC 8489 · Session Traversal Utilities for NAT (STUN)"
+more = [{ t = "RFC 8656 · Traversal Using Relays around NAT (TURN)", u = "https://www.rfc-editor.org/rfc/rfc8656.html" }]
+
+[[port]]
+port = 4500
+proto = "udp"
+name = "IPsec NAT traversal"
+iana_name = "ipsec-nat-t"
+iana = ["tcp", "udp"]
+cat = "vpn"
+enc = "secure"
+what = "IPsec ESP packets wrapped in UDP so they can cross NATs (RFC 3948). IKE messages \"may also be received on UDP port 4500\" (RFC 7296)."
+secure = "The traffic inside is IPsec."
+risk = "Open it only on VPN gateways."
+spec = "https://www.rfc-editor.org/rfc/rfc3948.html"
+spec_title = "RFC 3948 · UDP Encapsulation of IPsec ESP Packets"
+more = [{ t = "RFC 7296 · IKEv2", u = "https://www.rfc-editor.org/rfc/rfc7296.html" }]
+
+[[port]]
+port = 5060
+proto = "both"
+name = "SIP"
+iana_name = "sip"
+iana = ["tcp", "udp", "sctp"]
+cat = "realtime"
+enc = "plain"
+what = "VoIP signalling, \"for creating, modifying, and terminating sessions\". The default port \"is 5060 for UDP, TCP and SCTP, 5061 for TLS\" (RFC 3261)."
+secure = "SIP over TLS on 5061."
+risk = "Internet-facing SIP attracts constant scanning. Restrict it to your provider."
+spec = "https://www.rfc-editor.org/rfc/rfc3261.html"
+spec_title = "RFC 3261 · SIP: Session Initiation Protocol"
+
+[[port]]
+port = 5061
+proto = "tcp"
+name = "SIP over TLS"
+iana_name = "sips"
+iana = ["tcp", "udp", "sctp"]
+cat = "realtime"
+enc = "secure"
+what = "SIP with TLS. RFC 3261: \"The default is 5061 for sip: using TLS over TCP and sips: over TCP.\""
+secure = "Already TLS."
+risk = "Still restrict it to your provider."
+spec = "https://www.rfc-editor.org/rfc/rfc3261.html"
+spec_title = "RFC 3261 · SIP: Session Initiation Protocol"
+
+[[port]]
+port = 5222
+proto = "tcp"
+name = "XMPP client"
+iana_name = "xmpp-client"
+iana = ["tcp"]
+cat = "messaging"
+enc = "mixed"
+what = "Chat clients connecting to an XMPP server: RFC 6120 names \"the 'xmpp-client' port of 5222 for client-to-server connections\"."
+secure = "Make sure your server requires TLS on client connections."
+risk = "Expected on a chat server you run publicly. Otherwise keep it internal."
+spec = "https://www.rfc-editor.org/rfc/rfc6120.html"
+spec_title = "RFC 6120 · XMPP: Core"
+
+[[port]]
+port = 5353
+proto = "udp"
+name = "mDNS"
+iana_name = "mdns"
+iana = ["tcp", "udp"]
+cat = "core"
+enc = "plain"
+what = "\"DNS-like operations on the local link\" (RFC 6762): queries go to 224.0.0.251:5353."
+secure = "Link-local by design. Keep it that way."
+risk = "Should never be reachable from the internet."
+spec = "https://www.rfc-editor.org/rfc/rfc6762.html"
+spec_title = "RFC 6762 · Multicast DNS"
+
+[[port]]
+port = 5432
+proto = "tcp"
+name = "PostgreSQL"
+iana_name = "postgresql"
+iana = ["tcp", "udp"]
+cat = "data"
+enc = "mixed"
+what = "PostgreSQL: \"The TCP port the server listens on; 5432 by default.\""
+secure = "listen_addresses defaults to localhost, \"which allows only local TCP/IP 'loopback' connections\". Widen it deliberately and require TLS."
+risk = "Keep databases off the internet."
+spec = "https://www.postgresql.org/docs/current/runtime-config-connection.html"
+spec_title = "PostgreSQL Docs · Connections and Authentication"
+
+[[port]]
+port = 5672
+proto = "tcp"
+name = "AMQP"
+iana_name = "amqp"
+iana = ["tcp", "udp", "sctp"]
+cat = "messaging"
+enc = "plain"
+what = "Message broker connections. RabbitMQ: \"5672, 5671: used by AMQP 0-9-1 and AMQP 1.0 clients without and with TLS\"."
+secure = "Use 5671 with TLS."
+risk = "Brokers belong next to the apps that use them, not on the internet."
+spec = "https://www.rabbitmq.com/docs/networking"
+spec_title = "RabbitMQ Docs · Networking and RabbitMQ"
+
+[[port]]
+port = 5900
+proto = "tcp"
+name = "VNC (RFB)"
+iana_name = "rfb"
+iana = ["tcp", "udp"]
+cat = "remote"
+enc = "plain"
+what = "\"A simple protocol for remote access to graphical user interfaces\". \"An RFB client contacts the server on TCP port 5900\" (RFC 6143)."
+secure = "RFC 6143 §9 suggests running it over a secure channel such as IPsec or SSH."
+risk = "RFC 6143: it \"provides no security beyond the optional and cryptographically weak password check\"."
+spec = "https://www.rfc-editor.org/rfc/rfc6143.html"
+spec_title = "RFC 6143 · The Remote Framebuffer Protocol"
+
+[[port]]
+port = 6379
+proto = "tcp"
+name = "Redis"
+iana_name = "redis"
+iana = ["tcp"]
+cat = "data"
+enc = "plain"
+what = "In-memory key-value store. \"By default, redis-cli connects to the server at the address 127.0.0.1 with port 6379.\""
+secure = "In protected mode (the default config) \"Redis only replies to queries from the loopback interfaces\". Bind to 127.0.0.1 or a private interface."
+risk = "Redis docs: \"it is not a good idea to expose the Redis instance directly to the internet\"."
+spec = "https://redis.io/docs/latest/operate/oss_and_stack/management/security/"
+spec_title = "Redis Docs · Redis security"
+more = [{ t = "Redis Docs · redis-cli", u = "https://redis.io/docs/latest/develop/tools/cli/" }]
+
+[[port]]
+port = 8080
+proto = "tcp"
+name = "HTTP alternate"
+iana_name = "http-alt"
+iana = ["tcp", "udp"]
+cat = "web"
+enc = "plain"
+what = "IANA: \"HTTP Alternate (see port 80)\"."
+secure = "Same as 80: put TLS in front of it."
+risk = "Forgotten test and admin services tend to end up on alternate ports. Check what's listening."
+spec = "https://www.rfc-editor.org/rfc/rfc9110.html"
+spec_title = "RFC 9110 · HTTP Semantics"
+
+[[port]]
+port = 8443
+proto = "tcp"
+name = "PCsync HTTPS"
+iana_name = "pcsync-https"
+iana = ["tcp", "udp"]
+cat = "web"
+enc = "mixed"
+what = "IANA registers 8443 as \"PCsync HTTPS\". There is no generic 'https-alt' entry, even though you'll often meet it as one."
+secure = "If it's a web service, it should be serving TLS here."
+risk = "Check what's listening before you assume it's a web server."
+
+[[port]]
+port = 8883
+proto = "tcp"
+name = "MQTT over TLS"
+iana_name = "secure-mqtt"
+iana = ["tcp", "udp"]
+cat = "messaging"
+enc = "secure"
+what = "MQTT with TLS. \"It is strongly recommended that Server implementations that offer TLS should use TCP port 8883\" (MQTT 5.0)."
+secure = "Already TLS. MQTT clients and servers \"SHOULD offer Authentication, Authorization and secure communication options\"."
+risk = "Use client authentication if devices connect from the internet."
+spec = "https://docs.oasis-open.org/mqtt/mqtt/v5.0/mqtt-v5.0.html"
+spec_title = "OASIS · MQTT Version 5.0"
+
+[[port]]
+port = 9100
+proto = "tcp"
+name = "Raw printing (JetDirect)"
+iana_name = "hp-pdl-datastr · pdl-datastream"
+iana = ["tcp", "udp"]
+cat = "devices"
+enc = "plain"
+what = "\"Raw TCP/IP is a printing method used to open a TCP socket-level connection over Port 9100\" (Xerox)."
+secure = "There is no encrypted variant. Use IPP over HTTPS (631) where you can."
+risk = "Anyone who can reach it can send print jobs. LAN only."
+spec = "https://support.xerox.com/en-us/article/en/2119371.html"
+spec_title = "Xerox · Enable and configure Raw TCP/IP printing (port 9100)"
+
+[[port]]
+port = 9418
+proto = "tcp"
+name = "Git daemon"
+iana_name = "git"
+iana = ["tcp", "udp"]
+cat = "files"
+enc = "plain"
+what = "\"A really simple TCP Git daemon\" for git:// URLs. It \"normally listens on port 'DEFAULT_GIT_PORT' aka 9418.\""
+secure = "Serve over SSH or HTTPS when you need authentication or privacy."
+risk = "Pro Git: \"anything you serve over this protocol is public within its network.\""
+spec = "https://git-scm.com/docs/git-daemon"
+spec_title = "Git · git-daemon documentation"
+more = [{ t = "Pro Git · Git Daemon", u = "https://git-scm.com/book/en/v2/Git-on-the-Server-Git-Daemon" }]
+
+[[port]]
+port = 11211
+proto = "both"
+name = "Memcached"
+iana_name = "memcache"
+iana = ["tcp", "udp"]
+cat = "data"
+enc = "plain"
+what = "IANA: \"Memory cache service\". Memcached listens on 11211; its docs show it bound to 127.0.0.1:11211."
+secure = "\"Make sure to disable UDP support if you do not need it\" (off by default since 1.5.6) and \"limit the listening address to 127.0.0.1\"."
+risk = "Exposed UDP memcached has been used for DDoS: spoofed requests to it trigger far larger responses."
+spec = "https://docs.memcached.org/advisories/ddos/"
+spec_title = "Memcached Docs · UDP DDoS advisory"
+
+[[port]]
+port = 27017
+proto = "tcp"
+name = "MongoDB"
+iana_name = "mongodb"
+iana = ["tcp"]
+cat = "data"
+enc = "mixed"
+what = "\"Default port for mongod and mongos.\""
+secure = "MongoDB's checklist: \"Enable access control and specify an authentication mechanism.\""
+risk = "\"Allow only trusted clients to access the network interfaces and ports on which MongoDB instances are available.\""
+spec = "https://www.mongodb.com/docs/upcoming/reference/default-mongodb-port/"
+spec_title = "MongoDB Docs · Default MongoDB port"
+more = [{ t = "MongoDB Docs · Security checklist", u = "https://www.mongodb.com/docs/manual/administration/security-checklist/" }]
+
+[[port]]
+port = 41641
+proto = "udp"
+name = "Tailscale"
+iana_name = ""
+iana = []
+cat = "vpn"
+enc = "secure"
+what = "\"Tailscale listens for direct peer-to-peer WireGuard traffic on UDP port 41641 by default.\" Not in the IANA registry."
+secure = "The traffic is WireGuard-encrypted."
+risk = "Tailscale: \"Most of the time, you don't need to open any firewall ports\". Opening it just allows faster direct connections."
+spec = "https://tailscale.com/docs/reference/faq/firewall-ports"
+spec_title = "Tailscale · What firewall ports should I open?"
+
+# ─── 49152–65535: dynamic / private ──────────────────────────────────────
+
+[[port]]
+port = 51820
+proto = "udp"
+name = "WireGuard"
+iana_name = ""
+iana = []
+cat = "vpn"
+enc = "secure"
+what = "WireGuard \"securely encapsulates IP packets over UDP\". 51820 is the ListenPort in its examples. It's in the dynamic range, so IANA has no entry."
+secure = "It is the encrypted tunnel."
+risk = "Meant to face the internet. Keep peers' keys private."
+spec = "https://www.wireguard.com/"
+spec_title = "WireGuard · Fast, modern, secure VPN tunnel"
+more = [{ t = "WireGuard · Quick start", u = "https://www.wireguard.com/quickstart/" }]

@@ -1,0 +1,458 @@
+<!doctype html>
+<!-- {{GENERATED_NOTE}} -->
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ports &amp; Protocols Explorer · {{N_PORTS}} ports, {{N_FLOWS}} animated packet flows</title>
+<meta name="description" content="An interactive explorer of {{N_PORTS}} network ports and {{N_FLOWS}} protocol walkthroughs (DNS, TCP, TLS 1.3, DHCP, SSH, HTTP) with animated packets, a searchable port table, a quiz and sources from IANA and the RFCs.">
+<meta name="theme-color" content="#060a14">
+<meta property="og:title" content="Ports &amp; Protocols Explorer">
+<meta property="og:description" content="Watch packets move through DNS, TCP, TLS 1.3, DHCP, SSH and HTTP, then look up what's on port {{N_PORTS}} of them, with IANA and RFC sources.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://sujanchhetri.github.io/ports-protocols-explorer/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23060a14'/%3E%3Cpath d='M14 44 L32 20 L50 44' stroke='%233ee6ff' stroke-width='4' fill='none'/%3E%3Ccircle cx='14' cy='44' r='6' fill='%23ff4fd8'/%3E%3Ccircle cx='32' cy='20' r='6' fill='%233ee6ff'/%3E%3Ccircle cx='50' cy='44' r='6' fill='%23b4ff5a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#060a14; --bg2:#08101f; --panel:#0b1324; --panel2:#0f1a30; --line:#1a2846; --line2:#25385f;
+  --text:#d9e4ff; --mute:#8293ba; --dim:#5a6a90;
+  --cyan:#3ee6ff; --mag:#ff4fd8; --lime:#b4ff5a; --amber:#ffc24b; --red:#ff5d6c; --violet:#9b8cff;
+  --glow-c:0 0 10px rgba(62,230,255,.55),0 0 28px rgba(62,230,255,.22);
+  --glow-m:0 0 10px rgba(255,79,216,.55),0 0 28px rgba(255,79,216,.2);
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:"Space Grotesk",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --r:16px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 var(--sans);overflow-x:hidden;min-height:100vh}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;
+  background:
+    radial-gradient(1200px 600px at 85% -10%,rgba(62,230,255,.10),transparent 60%),
+    radial-gradient(900px 500px at -10% 30%,rgba(255,79,216,.08),transparent 60%),
+    linear-gradient(rgba(62,230,255,.045) 1px,transparent 1px) 0 0/40px 40px,
+    linear-gradient(90deg,rgba(62,230,255,.045) 1px,transparent 1px) 0 0/40px 40px,
+    var(--bg)}
+a{color:var(--cyan);text-underline-offset:3px}
+a:hover{color:#fff}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+code,kbd,.mono{font-family:var(--mono)}
+.wrap{width:min(1200px,100%);margin:0 auto;padding:0 16px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:-999px;top:8px;background:var(--cyan);color:#000;padding:6px 10px;z-index:100;border-radius:8px}
+.skip:focus{left:8px}
+.scrollbar{position:fixed;top:0;left:0;height:2px;width:100%;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,var(--mag),var(--cyan),var(--lime));z-index:60;box-shadow:var(--glow-c)}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:50;background:rgba(6,10,20,.72);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:14px;height:58px}
+.logo{display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none;font:700 15px/1 var(--mono);letter-spacing:-.02em;white-space:nowrap}
+.logo svg{width:26px;height:26px}
+.logo b{color:var(--cyan)}
+.nav{display:flex;gap:4px;margin-left:auto}
+.nav a{color:var(--mute);text-decoration:none;font:500 13px/1 var(--mono);padding:8px 10px;border-radius:10px;transition:color .2s,background .2s}
+.nav a:hover,.nav a.on{color:var(--text);background:var(--panel2)}
+.pill{display:flex;align-items:center;gap:8px;font:500 12px/1 var(--mono);color:var(--mute);border:1px solid var(--line2);padding:6px 10px 6px 6px;border-radius:99px;white-space:nowrap;text-decoration:none}
+.pill svg{width:22px;height:22px;transform:rotate(-90deg)}
+.pill .rb{stroke:var(--line2)}
+.pill .rf{stroke:var(--lime);stroke-linecap:round;transition:stroke-dashoffset .6s cubic-bezier(.2,.8,.2,1);filter:drop-shadow(0 0 4px rgba(180,255,90,.6))}
+@media (max-width:760px){.nav{display:none}.pill{margin-left:auto}}
+
+/* hero */
+.hero{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
+#net{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hero .wrap{position:relative;padding:88px 16px 72px;pointer-events:none}
+.hero .wrap a,.hero .wrap button{pointer-events:auto}
+.kicker{font:500 12px/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--cyan);margin:0 0 14px}
+.kicker::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--lime);box-shadow:0 0 10px var(--lime);margin-right:10px;vertical-align:1px;animation:blink 2.4s infinite}
+@keyframes blink{50%{opacity:.25}}
+h1{font:700 clamp(40px,8vw,92px)/.95 var(--sans);letter-spacing:-.045em;margin:0 0 22px;max-width:12ch}
+h1 .amp{color:transparent;-webkit-text-stroke:1.5px var(--mag);text-shadow:0 0 30px rgba(255,79,216,.35)}
+h1 .grad{background:linear-gradient(92deg,var(--cyan),var(--lime));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{font-size:clamp(17px,2.2vw,20px);color:#b9c7ea;max-width:58ch;margin:0 0 30px}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:46px}
+.btn{display:inline-flex;align-items:center;gap:8px;font:600 14px/1 var(--mono);padding:13px 18px;border-radius:12px;border:1px solid var(--line2);background:var(--panel);color:var(--text);text-decoration:none;cursor:pointer;transition:transform .2s,box-shadow .2s,border-color .2s,background .2s}
+.btn:hover{transform:translateY(-2px);border-color:var(--cyan);box-shadow:var(--glow-c);color:#fff}
+.btn.pri{background:linear-gradient(135deg,rgba(62,230,255,.22),rgba(255,79,216,.18));border-color:rgba(62,230,255,.5)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;max-width:760px}
+.stat{background:rgba(11,19,36,.72);border:1px solid var(--line);border-radius:14px;padding:14px 16px;backdrop-filter:blur(4px)}
+.stat b{display:block;font:700 clamp(26px,4vw,36px)/1 var(--mono);color:#fff;letter-spacing:-.03em}
+.stat span{font:500 12px/1.3 var(--mono);color:var(--mute)}
+.stat:nth-child(1) b{color:var(--cyan)}.stat:nth-child(2) b{color:var(--mag)}.stat:nth-child(3) b{color:var(--lime)}.stat:nth-child(4) b{color:var(--amber)}
+@media (max-width:560px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.hero .wrap{padding:56px 16px 48px}}
+
+/* sections */
+section.blk{padding:84px 0 24px;scroll-margin-top:60px}
+.sec-h{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:28px}
+.sec-h h2{font:700 clamp(30px,5vw,52px)/1 var(--sans);letter-spacing:-.035em;margin:0}
+.sec-h h2 em{font-style:normal;color:var(--cyan)}
+.sec-h p{color:var(--mute);margin:10px 0 0;max-width:62ch}
+.num{font:500 12px/1 var(--mono);color:var(--mag);letter-spacing:.14em;display:block;margin-bottom:12px}
+
+/* flows */
+.ftabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.ftab{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;color:var(--text);cursor:pointer;font:inherit;transition:border-color .2s,transform .2s,box-shadow .2s,background .2s;min-width:0}
+.ftab:hover{border-color:var(--line2);transform:translateY(-2px)}
+.ftab.on{border-color:var(--cyan);box-shadow:inset 0 0 0 1px rgba(62,230,255,.3),var(--glow-c);background:linear-gradient(160deg,rgba(62,230,255,.12),var(--panel))}
+.ft-n{font:500 11px/1 var(--mono);color:var(--mag)}
+.ft-t{font:700 15px/1.2 var(--sans)}
+.ft-p{font:400 11px/1.2 var(--mono);color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+@media (max-width:980px){.ftabs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:520px){.ftabs{grid-template-columns:repeat(2,minmax(0,1fr))}.ft-p{display:none}}
+.flow{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px}
+@media (max-width:980px){.flow{grid-template-columns:minmax(0,1fr)}}
+.stage-box{background:linear-gradient(180deg,var(--panel),var(--bg2));border:1px solid var(--line);border-radius:var(--r);overflow:hidden;position:relative;min-width:0}
+.stage-top{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line)}
+.stage-top h3{margin:0;font:700 18px/1.2 var(--sans)}
+.stage-top p{margin:2px 0 0;color:var(--mute);font-size:14px}
+.tagp{font:500 11px/1 var(--mono);color:var(--lime);border:1px solid rgba(180,255,90,.35);border-radius:99px;padding:5px 9px;white-space:nowrap}
+#stage{display:block;width:100%;height:390px;touch-action:pan-y;background:radial-gradient(600px 260px at 50% 50%,rgba(62,230,255,.05),transparent 70%)}
+@media (max-width:560px){#stage{height:330px}}
+#stage .link{stroke:var(--line2);stroke-width:1.5;stroke-dasharray:4 6;fill:none}
+#stage .link.hot{stroke:rgba(62,230,255,.55);animation:dash 1s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-20}}
+#stage .node rect{fill:var(--panel2);stroke:var(--line2);stroke-width:1.5;transition:stroke .3s,fill .3s}
+#stage .node.src rect{stroke:var(--mag);fill:#1b1030}
+#stage .node.dst rect{stroke:var(--cyan);fill:#0b2233}
+#stage .node .nl{fill:var(--text);font:700 14px var(--sans)}
+#stage .node .ns{fill:var(--mute);font:400 11px var(--mono)}
+#stage .node .led{fill:var(--dim)}
+#stage .node.src .led{fill:var(--mag)}
+#stage .node.dst .led{fill:var(--cyan)}
+#stage .pkt circle.core{fill:#fff}
+#stage .pkt .halo{fill:var(--cyan);opacity:.35}
+#stage .pkt.m .halo{fill:var(--mag)}
+#stage .plabel rect{fill:rgba(6,10,20,.88);stroke:rgba(62,230,255,.6)}
+#stage .plabel text{fill:#fff;font:500 12px var(--mono)}
+.caption{padding:14px 16px 16px;border-top:1px solid var(--line);min-height:150px}
+.cap-step{font:500 12px/1 var(--mono);color:var(--mag);margin:0 0 8px}
+.cap-label{font:700 clamp(16px,2.4vw,20px)/1.3 var(--mono);margin:0 0 6px;color:#fff;word-break:break-word}
+.cap-note{margin:0 0 8px;color:#c3cfee}
+.cap-cite{font:400 12px/1.4 var(--mono);color:var(--cyan)}
+.state{font:500 12px/1.4 var(--mono);color:var(--lime);margin:6px 0 0}
+.state:empty{display:none}
+.ctrls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;border-top:1px solid var(--line);background:rgba(6,10,20,.5)}
+.cbtn{display:inline-grid;place-items:center;min-width:42px;height:42px;padding:0 12px;border-radius:12px;border:1px solid var(--line2);background:var(--panel2);color:var(--text);font:600 13px/1 var(--mono);cursor:pointer;transition:border-color .2s,box-shadow .2s,transform .15s}
+.cbtn:hover{border-color:var(--cyan);box-shadow:var(--glow-c)}
+.cbtn:active{transform:scale(.96)}
+.cbtn.play{background:linear-gradient(135deg,rgba(62,230,255,.25),rgba(255,79,216,.2));border-color:rgba(62,230,255,.6);min-width:96px}
+.cbtn:disabled{opacity:.4;cursor:default;box-shadow:none}
+.speed{margin-left:auto;display:flex;align-items:center;gap:8px;font:500 12px/1 var(--mono);color:var(--mute)}
+.speed select{background:var(--panel2);color:var(--text);border:1px solid var(--line2);border-radius:10px;padding:8px;font:inherit}
+.meter{flex-basis:100%;height:3px;background:var(--line);border-radius:3px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--mag),var(--cyan));transition:width .4s}
+.steps{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:8px;max-height:640px;overflow:auto;min-width:0}
+.steps h4{font:500 12px/1 var(--mono);color:var(--mute);letter-spacing:.1em;text-transform:uppercase;margin:8px 8px 10px}
+.steps ol{list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li button{display:grid;grid-template-columns:26px minmax(0,1fr);gap:8px;width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:10px;padding:8px;color:var(--mute);cursor:pointer;font:inherit;transition:background .2s,color .2s,border-color .2s}
+.steps li button:hover{background:var(--panel2);color:var(--text)}
+.steps li .si{font:500 11px/20px var(--mono);color:var(--dim)}
+.steps li .sl{font:500 13px/1.35 var(--mono);word-break:break-word}
+.steps li .sd{display:block;font:400 11px/1.3 var(--mono);color:var(--dim);margin-top:2px}
+.steps li.done button{color:#a9b8de}
+.steps li.done .si{color:var(--lime)}
+.steps li.cur button{background:linear-gradient(90deg,rgba(255,79,216,.14),rgba(62,230,255,.08));border-color:rgba(62,230,255,.35);color:#fff}
+.steps li.cur .si{color:var(--mag)}
+.fsrc{font-size:13px;color:var(--mute);margin:12px 4px 0}
+.fsrc a{margin-right:10px}
+
+/* ports */
+.tools{position:sticky;top:58px;z-index:20;background:rgba(6,10,20,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:12px 0;margin-bottom:8px;border-bottom:1px solid var(--line)}
+.trow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.search{flex:1 1 260px;position:relative;min-width:0}
+.search input{width:100%;background:var(--panel);border:1px solid var(--line2);border-radius:12px;padding:12px 14px 12px 40px;color:var(--text);font:500 15px var(--mono)}
+.search input::placeholder{color:var(--dim)}
+.search svg{position:absolute;left:13px;top:50%;width:16px;height:16px;transform:translateY(-50%);stroke:var(--mute)}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:12px;overflow:hidden;background:var(--panel)}
+.seg button{background:none;border:0;color:var(--mute);font:600 12px/1 var(--mono);padding:12px 12px;cursor:pointer;transition:background .2s,color .2s}
+.seg button[aria-pressed="true"]{background:var(--panel2);color:var(--cyan);box-shadow:inset 0 -2px 0 var(--cyan)}
+.tog{display:inline-flex;align-items:center;gap:8px;font:500 12px/1 var(--mono);color:var(--mute);cursor:pointer;user-select:none}
+.tog input{accent-color:var(--lime);width:16px;height:16px}
+@media (max-width:560px){.tools{position:static;padding:4px 0 10px}.seg button{padding:11px 10px}}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.chip{flex:none;background:var(--panel);border:1px solid var(--line);color:var(--mute);border-radius:99px;padding:7px 12px;font:500 12px/1 var(--mono);cursor:pointer;transition:all .2s;white-space:nowrap}
+.chip span{color:var(--dim);margin-left:4px}
+.chip:hover{color:var(--text);border-color:var(--line2)}
+.chip.on{color:#061018;background:var(--cyan);border-color:var(--cyan);box-shadow:var(--glow-c)}
+.chip.on span{color:#0b3440}
+.meta-row{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;margin:14px 0 12px;font:500 13px/1.4 var(--mono);color:var(--mute)}
+.lbar{flex:1 1 220px;max-width:420px;display:flex;align-items:center;gap:10px}
+.lbar .bar{flex:1;height:6px;background:var(--line);border-radius:6px;overflow:hidden}
+.lbar .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--lime),var(--cyan));transition:width .6s cubic-bezier(.2,.8,.2,1);box-shadow:0 0 10px rgba(180,255,90,.5)}
+.plist{display:grid;gap:8px}
+.prow{background:var(--panel);border:1px solid var(--line);border-radius:14px;transition:border-color .25s,box-shadow .25s,transform .25s;position:relative;overflow:hidden;scroll-margin-top:200px}
+.prow::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--line2);transition:background .3s}
+.prow[data-enc="secure"]::before{background:var(--lime)}
+.prow[data-enc="plain"]::before{background:var(--red)}
+.prow[data-enc="mixed"]::before{background:var(--amber)}
+.prow:hover{border-color:var(--line2);box-shadow:0 10px 30px -16px rgba(62,230,255,.4)}
+.prow.open{border-color:rgba(62,230,255,.45)}
+.prow.flash{animation:flash 1.6s ease-out}
+@keyframes flash{0%,30%{box-shadow:0 0 0 2px var(--mag),var(--glow-m)}100%{box-shadow:none}}
+.prow-h{display:flex;align-items:stretch}
+.prow-btn{flex:1;display:grid;grid-template-columns:92px minmax(0,1fr) auto 22px;align-items:center;gap:12px;background:none;border:0;color:inherit;text-align:left;padding:12px 6px 12px 16px;cursor:pointer;font:inherit;min-width:0}
+.pnum{font:700 24px/1 var(--mono);color:#fff;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.pmain{min-width:0}
+.pname{display:block;font:700 16px/1.25 var(--sans);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pmeta{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px;font:500 11px/1 var(--mono)}
+.tp{padding:3px 6px;border-radius:6px;border:1px solid}
+.tp-tcp{color:var(--cyan);border-color:rgba(62,230,255,.4)}
+.tp-udp{color:var(--mag);border-color:rgba(255,79,216,.4)}
+.tp-both{color:var(--violet);border-color:rgba(155,140,255,.45)}
+.cat,.rng{color:var(--mute);padding:3px 0}
+.rng::before{content:"· ";color:var(--dim)}
+.enc{font:600 11px/1 var(--mono);padding:5px 8px;border-radius:99px;white-space:nowrap}
+.enc-secure{color:var(--lime);background:rgba(180,255,90,.1)}
+.enc-plain{color:var(--red);background:rgba(255,93,108,.1)}
+.enc-mixed{color:var(--amber);background:rgba(255,194,75,.1)}
+.chev{width:10px;height:10px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg) translate(-2px,-2px);transition:transform .3s}
+.prow.open .chev{transform:rotate(225deg)}
+.learn{display:grid;place-items:center;width:56px;border-left:1px solid var(--line);cursor:pointer;flex:none}
+.learn input{position:absolute;opacity:0;width:1px;height:1px}
+.tick{width:24px;height:24px;border-radius:8px;border:1.5px solid var(--line2);display:grid;place-items:center;transition:all .25s}
+.tick::after{content:"";width:6px;height:11px;border-right:2.5px solid #061018;border-bottom:2.5px solid #061018;transform:rotate(45deg) scale(0);margin-top:-3px;transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+.learn:hover .tick{border-color:var(--lime)}
+.learn input:checked+.sr+.tick{background:var(--lime);border-color:var(--lime);box-shadow:0 0 12px rgba(180,255,90,.6)}
+.learn input:checked+.sr+.tick::after{transform:rotate(45deg) scale(1)}
+.learn input:focus-visible+.sr+.tick{outline:2px solid var(--amber);outline-offset:2px}
+.prow.learned .pnum{color:var(--lime)}
+.prow-d{padding:0 16px 16px 16px;border-top:1px dashed var(--line)}
+.pd-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;padding-top:14px}
+.pd-grid h4{margin:0 0 6px;font:600 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--cyan)}
+.pd-grid div:nth-child(2) h4{color:var(--lime)}
+.pd-grid div:nth-child(3) h4{color:var(--amber)}
+.pd-grid p{margin:0 0 8px;font-size:15px;color:#c8d4f2}
+.iana{font:400 12px/1.5 var(--mono);color:var(--mute)!important}
+.iana code{color:var(--text)}
+.pd-foot{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:flex-end;margin-top:6px}
+.srcs{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}
+.srcs li::before{content:"↗ ";color:var(--dim)}
+.deep{font:500 12px/1 var(--mono);color:var(--mute)}
+@media (max-width:760px){.rng{display:none}.pd-grid{grid-template-columns:1fr;gap:10px}.prow-btn{grid-template-columns:64px minmax(0,1fr) 16px;gap:10px;padding-left:14px}.prow-btn .enc{display:none}.pnum{font-size:20px}.learn{width:50px}}
+.empty{display:none;text-align:center;color:var(--mute);padding:40px 0;font:500 14px var(--mono)}
+.empty.show{display:block}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font:500 12px/1 var(--mono);color:var(--mute)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+/* quiz */
+.quiz{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:14px}
+@media (max-width:860px){.quiz{grid-template-columns:minmax(0,1fr)}}
+.qcard{background:linear-gradient(160deg,rgba(255,79,216,.08),var(--panel) 40%);border:1px solid var(--line);border-radius:var(--r);padding:22px;position:relative;overflow:hidden;min-width:0}
+.qmode{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.qq{font:700 clamp(22px,3.6vw,32px)/1.2 var(--sans);margin:0 0 6px;letter-spacing:-.02em}
+.qq .big{font-family:var(--mono);color:var(--cyan);text-shadow:var(--glow-c)}
+.qsub{color:var(--mute);margin:0 0 18px;font-size:14px}
+.qopts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (max-width:520px){.qopts{grid-template-columns:1fr}}
+.qopt{background:var(--panel2);border:1px solid var(--line2);border-radius:12px;padding:14px;color:var(--text);text-align:left;font:600 15px/1.3 var(--sans);cursor:pointer;transition:all .2s;min-height:54px}
+.qopt:hover:not(:disabled){border-color:var(--cyan);transform:translateY(-2px);box-shadow:var(--glow-c)}
+.qopt .k{font:500 11px/1 var(--mono);color:var(--dim);margin-right:8px}
+.qopt.right{border-color:var(--lime);background:rgba(180,255,90,.12);color:#fff}
+.qopt.wrong{border-color:var(--red);background:rgba(255,93,108,.12);animation:shake .4s}
+.qopt:disabled{cursor:default}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.qfb{margin:16px 0 0;min-height:24px;font-size:15px;color:#c8d4f2}
+.qfb b.ok{color:var(--lime)}.qfb b.no{color:var(--red)}
+.qnext{margin-top:14px}
+.qside{display:grid;gap:10px;align-content:start}
+.qstat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;justify-content:space-between;align-items:baseline}
+.qstat span{font:500 12px/1 var(--mono);color:var(--mute)}
+.qstat b{font:700 28px/1 var(--mono);color:#fff;font-variant-numeric:tabular-nums}
+.qstat.st b{color:var(--mag)}.qstat.bs b{color:var(--amber)}.qstat.sc b{color:var(--cyan)}
+.qstat b.bump{animation:bump .5s}
+@keyframes bump{40%{transform:scale(1.25);text-shadow:0 0 18px currentColor}}
+#qfx{position:absolute;inset:0;pointer-events:none;width:100%;height:100%}
+
+/* sources */
+.sources ol{columns:2;column-gap:28px;padding-left:20px;margin:0;font-size:14px}
+.sources li{break-inside:avoid;margin:0 0 8px;color:var(--mute)}
+.sources li span{display:block;font:400 11px/1.4 var(--mono);color:var(--dim)}
+@media (max-width:760px){.sources ol{columns:1}}
+.note{font-size:14px;color:var(--mute);max-width:80ch}
+
+footer{margin-top:64px;padding:26px 0 40px;border-top:1px solid var(--line);font:400 13px/1.5 var(--mono);color:var(--mute)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+footer img{height:20px;vertical-align:middle}
+.toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,40px);opacity:0;background:var(--lime);color:#071006;padding:8px 14px;border-radius:10px;font:600 13px var(--mono);z-index:99;transition:all .3s;pointer-events:none;box-shadow:0 0 20px rgba(180,255,90,.5)}
+.toast.show{transform:translate(-50%,0);opacity:1}
+
+/* motion */
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .6s cubic-bezier(.2,.8,.2,1),transform .6s cubic-bezier(.2,.8,.2,1);transition-delay:calc(min(var(--i,0),6) * 40ms)}
+.reveal.in{opacity:1;transform:none}
+.no-js .reveal{opacity:1;transform:none}
+.no-js .prow-d{display:block!important}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .reveal{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="scrollbar" aria-hidden="true"></div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="#top" aria-label="Ports and Protocols Explorer, back to top">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M14 44 L32 20 L50 44" stroke="#3ee6ff" stroke-width="4" fill="none"/><circle cx="14" cy="44" r="6" fill="#ff4fd8"/><circle cx="32" cy="20" r="6" fill="#3ee6ff"/><circle cx="50" cy="44" r="6" fill="#b4ff5a"/></svg>
+      <span>ports<b>/</b>protocols</span>
+    </a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#flows">Flows</a><a href="#ports">Ports</a><a href="#quiz">Quiz</a><a href="#sources">Sources</a>
+    </nav>
+    <a class="pill" href="#ports" title="Ports you've marked as learned">
+      <svg viewBox="0 0 36 36" aria-hidden="true"><circle class="rb" cx="18" cy="18" r="15" fill="none" stroke-width="4"/><circle class="rf" cx="18" cy="18" r="15" fill="none" stroke-width="4" stroke-dasharray="94.25" stroke-dashoffset="94.25"/></svg>
+      <span><b class="lcount">0</b>/{{N_PORTS}} learned</span>
+    </a>
+  </div>
+</header>
+
+<main id="main">
+<div class="hero" id="top">
+  <canvas id="net" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <p class="kicker">Sysadmin field guide · what's listening, and why</p>
+    <h1><span class="grad">Ports</span> <span class="amp">&amp;</span> Protocols Explorer</h1>
+    <p class="lede">Watch packets cross the wire in {{N_FLOWS}} animated walkthroughs (a DNS lookup, the TCP handshake, TLS 1.3, DHCP, SSH and HTTP), then look up {{N_PORTS}} ports you'll meet on real servers: what each is for, how to secure it, and what happens if it faces the internet.</p>
+    <div class="cta">
+      <a class="btn pri" href="#flows">▶ Watch a handshake</a>
+      <a class="btn" href="#ports">⌕ Look up a port</a>
+      <a class="btn" href="#quiz">? Quiz yourself</a>
+    </div>
+    <div class="stats">
+      <div class="stat"><b data-count="{{N_PORTS}}">{{N_PORTS}}</b><span>ports explained</span></div>
+      <div class="stat"><b data-count="{{N_FLOWS}}">{{N_FLOWS}}</b><span>protocol flows</span></div>
+      <div class="stat"><b data-count="{{N_STEPS}}">{{N_STEPS}}</b><span>animated packets</span></div>
+      <div class="stat"><b data-count="{{N_RFCS}}">{{N_RFCS}}</b><span>RFCs cited</span></div>
+    </div>
+  </div>
+</div>
+
+<section class="blk" id="flows" aria-labelledby="flows-h">
+  <div class="wrap">
+    <div class="sec-h reveal">
+      <div><span class="num">01 / FLOWS</span><h2 id="flows-h">Packets, <em>step by step</em></h2>
+      <p>Pick a protocol and press play. Every message follows the order its RFC describes, with the section it comes from. Step through with the buttons or the ← → keys.</p></div>
+    </div>
+    <div class="ftabs reveal" role="tablist" aria-label="Protocol flows">{{FLOW_TABS}}</div>
+    <div class="flow reveal">
+      <div class="stage-box">
+        <div class="stage-top">
+          <div><h3 id="f-title">DNS lookup</h3><p id="f-tag"></p></div>
+          <span class="tagp" id="f-port"></span>
+        </div>
+        <svg id="stage" role="img" aria-labelledby="f-title"></svg>
+        <div class="caption" aria-live="polite">
+          <p class="cap-step" id="cap-step">Press play</p>
+          <p class="cap-label" id="cap-label">Ready</p>
+          <p class="cap-note" id="cap-note">Each step sends one packet between the nodes above.</p>
+          <p class="cap-cite" id="cap-cite"></p>
+          <p class="state" id="cap-state"></p>
+        </div>
+        <div class="ctrls">
+          <button class="cbtn" type="button" id="b-restart" aria-label="Restart">⏮</button>
+          <button class="cbtn" type="button" id="b-prev" aria-label="Previous step">◀</button>
+          <button class="cbtn play" type="button" id="b-play" aria-label="Play">▶ Play</button>
+          <button class="cbtn" type="button" id="b-next" aria-label="Next step">▶|</button>
+          <label class="speed">Speed <select id="b-speed"><option value="0.6">0.6×</option><option value="1" selected>1×</option><option value="1.6">1.6×</option><option value="2.4">2.4×</option></select></label>
+          <div class="meter" aria-hidden="true"><i id="meter"></i></div>
+        </div>
+      </div>
+      <aside class="steps" aria-label="Steps in this flow">
+        <h4>Sequence</h4>
+        <ol id="steplist"></ol>
+        <p class="fsrc" id="f-src"></p>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<section class="blk" id="ports" aria-labelledby="ports-h">
+  <div class="wrap">
+    <div class="sec-h reveal">
+      <div><span class="num">02 / PORTS</span><h2 id="ports-h">{{N_PORTS}} ports, <em>decoded</em></h2>
+      <p>{{N_PORTS}} ports in {{N_CATS}} groups. Search by number, name or what it does. Open a row for the secure alternative, the risk if it's exposed, and its IANA and RFC sources. Tick the box when you know it; your progress stays in this browser.</p></div>
+      <div class="legend"><span><i style="background:var(--lime)"></i>encrypted ({{N_SECURE}})</span><span><i style="background:var(--amber)"></i>can encrypt</span><span><i style="background:var(--red)"></i>cleartext ({{N_PLAIN}})</span></div>
+    </div>
+    <div class="tools">
+      <div class="trow">
+        <label class="search"><span class="sr">Search ports</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="q" type="search" placeholder="443, ssh, database, mail…" autocomplete="off" spellcheck="false">
+        </label>
+        <div class="seg" role="group" aria-label="Transport">
+          <button type="button" data-proto="all" aria-pressed="true">All</button><button type="button" data-proto="tcp" aria-pressed="false">TCP</button><button type="button" data-proto="udp" aria-pressed="false">UDP</button>
+        </div>
+        <div class="seg" role="group" aria-label="Encryption">
+          <button type="button" data-enc="all" aria-pressed="true">Any</button><button type="button" data-enc="secure" aria-pressed="false">🔒</button><button type="button" data-enc="plain" aria-pressed="false">Clear</button>
+        </div>
+        <label class="tog"><input type="checkbox" id="hide-learned"> Hide learned</label>
+      </div>
+      <div class="chips" role="group" aria-label="Category">{{CAT_CHIPS}}</div>
+    </div>
+    <div class="meta-row">
+      <span id="shown" aria-live="polite">{{N_PORTS}} ports</span>
+      <div class="lbar"><span><b class="lcount">0</b> learned</span><span class="bar"><i id="lbar"></i></span><button class="chip" type="button" id="reset-learned">reset</button></div>
+    </div>
+    <div class="plist" id="plist">{{PORT_ROWS}}</div>
+    <p class="empty" id="empty">No ports match. Try a number, or clear the filters.</p>
+  </div>
+</section>
+
+<section class="blk" id="quiz" aria-labelledby="quiz-h">
+  <div class="wrap">
+    <div class="sec-h reveal">
+      <div><span class="num">03 / QUIZ</span><h2 id="quiz-h">What's <em>this port?</em></h2>
+      <p>Number to service, or service to number. Your score and best streak are saved in this browser.</p></div>
+    </div>
+    <div class="quiz reveal">
+      <div class="qcard">
+        <canvas id="qfx" aria-hidden="true"></canvas>
+        <div class="qmode seg" role="group" aria-label="Quiz mode">
+          <button type="button" data-mode="mix" aria-pressed="true">Mixed</button><button type="button" data-mode="num" aria-pressed="false">Port → service</button><button type="button" data-mode="name" aria-pressed="false">Service → port</button>
+        </div>
+        <p class="qq" id="qq">Loading…</p>
+        <p class="qsub" id="qsub"></p>
+        <div class="qopts" id="qopts"></div>
+        <p class="qfb" id="qfb" aria-live="polite"></p>
+        <button class="btn qnext" type="button" id="qnext">Next question →</button>
+      </div>
+      <div class="qside">
+        <div class="qstat sc"><span>Score</span><b id="q-score">0/0</b></div>
+        <div class="qstat st"><span>Streak</span><b id="q-streak">0</b></div>
+        <div class="qstat bs"><span>Best streak</span><b id="q-best">0</b></div>
+        <button class="chip" type="button" id="q-reset">reset score</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="blk sources" id="sources" aria-labelledby="sources-h">
+  <div class="wrap">
+    <div class="sec-h reveal">
+      <div><span class="num">04 / SOURCES</span><h2 id="sources-h">Where the <em>facts</em> come from</h2>
+      <p>{{N_SOURCES}} sources: the IANA port registry, {{N_RFCS}} RFCs from the RFC Editor, and the official docs of the projects themselves. Each port row links its own registry entry.</p></div>
+    </div>
+    <ol class="reveal">{{SOURCES}}</ol>
+    <p class="note">Transport shown on each row is what the service actually uses; the IANA line shows every transport the registry assigns to that name, which is often both TCP and UDP even when only one is used. Security advice is general guidance, not a substitute for your own threat model.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Built by Sujan Chhetri · <a href="https://najusdigital.com" target="_blank" rel="noopener">Najus Digital</a></span>
+    <a href="{{REPO}}" target="_blank" rel="noopener">Source on GitHub ↗</a>
+    <img src="https://hits.sh/sujanchhetri.github.io/ports-protocols-explorer.svg" alt="Visitor count" loading="lazy" width="90" height="20">
+  </div>
+</footer>
+<div class="toast" role="status"></div>
+
+<script type="application/json" id="ppe-data">{{DATA}}</script>
+<script type="module" src="assets/js/main.js"></script>
+</body>
+</html>

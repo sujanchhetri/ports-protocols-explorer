@@ -1,0 +1,15 @@
+[package]
+name = "ports-protocols-explorer"
+version = "1.0.0"
+edition = "2021"
+description = "Builds the Ports & Protocols Explorer page from TOML data about network ports and protocol flows"
+license = "MIT"
+repository = "https://github.com/sujanchhetri/ports-protocols-explorer"
+publish = false
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+toml = "0.8"
+
+[profile.release]
+strip = true

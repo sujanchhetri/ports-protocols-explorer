@@ -1,0 +1,419 @@
+# Ports & Protocols Explorer: animated protocol walkthroughs.
+#
+# Each [[flow]] is a sequence of messages between `nodes`. Each [[flow.step]] sends one packet
+# from `from` to `to` (or both ways at once with `both = true`). `cite` names the RFC section
+# the step comes from; `state` optionally shows connection states after the step.
+# Example values (sequence numbers, names) are the RFCs' own examples where they give one.
+
+[[flow]]
+id = "dns"
+title = "DNS lookup"
+tagline = "How www.example.org becomes an address: one question from your laptop, a walk down the tree by the resolver."
+port = "53"
+proto = "UDP (TCP too)"
+sources = [
+  { t = "RFC 1034 · Domain Names: Concepts and Facilities", u = "https://www.rfc-editor.org/rfc/rfc1034.html" },
+  { t = "RFC 1035 · Domain Names: Implementation and Specification", u = "https://www.rfc-editor.org/rfc/rfc1035.html" },
+  { t = "RFC 9499 · DNS Terminology", u = "https://www.rfc-editor.org/rfc/rfc9499.html" },
+]
+nodes = [
+  { id = "stub", label = "Your laptop", sub = "stub resolver" },
+  { id = "rec", label = "Resolver", sub = "recursive" },
+  { id = "root", label = "Root server", sub = "." },
+  { id = "tld", label = "TLD server", sub = ".org" },
+  { id = "auth", label = "Authoritative", sub = "example.org" },
+]
+
+[[flow.step]]
+from = "stub"
+to = "rec"
+label = "A? www.example.org · RD=1"
+note = "A stub resolver is \"a resolver that cannot perform all resolution itself\" (RFC 9499), so it asks a recursive resolver, setting Recursion Desired. Standard queries go over UDP to port 53."
+cite = "RFC 9499 §6 · RFC 1035 §4.1.1, §4.2"
+
+[[flow.step]]
+from = "rec"
+to = "root"
+label = "A? www.example.org"
+note = "Nothing useful in its cache, so the resolver starts from the servers it's configured with. RFC 1034's SBELT list includes \"two of the root servers\"."
+cite = "RFC 1034 §5.3.3"
+
+[[flow.step]]
+from = "root"
+to = "rec"
+label = "Referral → .org servers"
+note = "The root isn't authoritative for the name, so it answers with a referral: \"name servers which have zones which are closer ancestors to the name\"."
+cite = "RFC 1034 §4.3.1 · RFC 9499 §4"
+
+[[flow.step]]
+from = "rec"
+to = "tld"
+label = "A? www.example.org"
+note = "The resolver follows the referral. RFC 9499 calls this iterative resolution: \"the client repeatedly makes non-recursive queries and follows referrals\"."
+cite = "RFC 9499 §6"
+
+[[flow.step]]
+from = "tld"
+to = "rec"
+label = "Referral → example.org servers"
+note = "A TLD is \"a zone that is one layer below the root\". It knows who serves example.org and refers the resolver there."
+cite = "RFC 9499 §2, §4"
+
+[[flow.step]]
+from = "rec"
+to = "auth"
+label = "A? www.example.org"
+note = "Third hop: the server that knows the zone \"from local knowledge\"."
+cite = "RFC 9499 §6"
+
+[[flow.step]]
+from = "auth"
+to = "rec"
+label = "Answer: A record · AA=1 · TTL"
+note = "An authoritative answer: the AA bit \"specifies that the responding name server is an authority for the domain name\". The TTL says how long it \"may be cached before it should be discarded\"."
+cite = "RFC 1035 §4.1.1, §4.1.3"
+
+[[flow.step]]
+from = "rec"
+to = "stub"
+label = "Answer (now cached)"
+note = "In recursive mode the server \"returns either an error or the answer, but never referrals\". It keeps the record for its TTL, so the next lookup skips the walk."
+cite = "RFC 1034 §4.3.1"
+
+[[flow]]
+id = "tcp"
+title = "TCP three-way handshake"
+tagline = "SYN, SYN-ACK, ACK: how two hosts agree on sequence numbers before a byte of data moves, and how they hang up."
+port = "any"
+proto = "TCP"
+sources = [{ t = "RFC 9293 · Transmission Control Protocol (TCP)", u = "https://www.rfc-editor.org/rfc/rfc9293.html" }]
+nodes = [
+  { id = "a", label = "Host A", sub = "client" },
+  { id = "b", label = "Host B", sub = "server, listening" },
+]
+
+[[flow.step]]
+from = "a"
+to = "b"
+label = "SYN · seq=100"
+note = "\"The 'three-way handshake' is the procedure used to establish a connection.\" A picks an initial sequence number (100 in the RFC's example) and sends SYN."
+cite = "RFC 9293 §3.5, Figure 6"
+state = "A: SYN-SENT · B: SYN-RECEIVED"
+
+[[flow.step]]
+from = "b"
+to = "a"
+label = "SYN, ACK · seq=300 ack=101"
+note = "B acknowledges A's SYN (ack = 100 + 1) and sends its own SYN with its own sequence number, 300."
+cite = "RFC 9293 §3.5, Figure 6"
+state = "A: ESTABLISHED · B: SYN-RECEIVED"
+
+[[flow.step]]
+from = "a"
+to = "b"
+label = "ACK · seq=101 ack=301"
+note = "A acknowledges B's SYN. Both sides now know each other's sequence numbers."
+cite = "RFC 9293 §3.5, Figure 6"
+state = "A: ESTABLISHED · B: ESTABLISHED"
+
+[[flow.step]]
+from = "a"
+to = "b"
+label = "FIN, ACK"
+note = "Later, A is done sending and closes its side."
+cite = "RFC 9293 §3.6, Figure 12"
+state = "A: FIN-WAIT-1 · B: CLOSE-WAIT"
+
+[[flow.step]]
+from = "b"
+to = "a"
+label = "ACK"
+note = "B acknowledges A's FIN. B can still send data until it closes too."
+cite = "RFC 9293 §3.6, Figure 12"
+state = "A: FIN-WAIT-2 · B: CLOSE-WAIT"
+
+[[flow.step]]
+from = "b"
+to = "a"
+label = "FIN, ACK"
+note = "B closes its side."
+cite = "RFC 9293 §3.6, Figure 12"
+state = "A: TIME-WAIT · B: LAST-ACK"
+
+[[flow.step]]
+from = "a"
+to = "b"
+label = "ACK"
+note = "A acknowledges. B is closed; A waits two maximum segment lifetimes (2 MSL) in TIME-WAIT before it closes too."
+cite = "RFC 9293 §3.6, Figure 12"
+state = "A: TIME-WAIT → CLOSED · B: CLOSED"
+
+[[flow]]
+id = "tls"
+title = "TLS 1.3 handshake"
+tagline = "Keys agreed in the first round trip; everything after the hellos is encrypted."
+port = "443 (for HTTPS)"
+proto = "TCP"
+sources = [{ t = "RFC 8446 · The Transport Layer Security (TLS) Protocol Version 1.3", u = "https://www.rfc-editor.org/rfc/rfc8446.html" }]
+nodes = [
+  { id = "c", label = "Client", sub = "browser" },
+  { id = "s", label = "Server", sub = "example.org:443" },
+]
+
+[[flow.step]]
+from = "c"
+to = "s"
+label = "ClientHello + key_share + supported_versions"
+note = "The first message. It carries the client's key share and signature_algorithms, and must include supported_versions listing TLS 1.3 (0x0304). Sent in the clear."
+cite = "RFC 8446 §2, §4.1.2"
+
+[[flow.step]]
+from = "s"
+to = "c"
+label = "ServerHello + key_share"
+note = "The server picks parameters and sends its key share; to negotiate TLS 1.3 it MUST include supported_versions = 0x0304. Both sides can now derive handshake keys. \"Everything after this phase is encrypted.\""
+cite = "RFC 8446 §2, §4.2.1"
+
+[[flow.step]]
+from = "s"
+to = "c"
+label = "{EncryptedExtensions}"
+note = "Braces mean \"protected using keys derived from a sender_handshake_traffic_secret\"."
+cite = "RFC 8446 §2"
+
+[[flow.step]]
+from = "s"
+to = "c"
+label = "{Certificate} {CertificateVerify}"
+note = "Certificate and CertificateVerify authenticate the server. In TLS 1.3 the server is always authenticated; the client only optionally."
+cite = "RFC 8446 §2, Figure 1"
+
+[[flow.step]]
+from = "s"
+to = "c"
+label = "{Finished}"
+note = "The server's Finished closes its first flight; Figure 1 shows it may send application data right after."
+cite = "RFC 8446 §2, Figure 1"
+
+[[flow.step]]
+from = "c"
+to = "s"
+label = "{Finished}"
+note = "The client checks the server's messages and sends its own Finished. Application data isn't sent before this (0-RTT aside)."
+cite = "RFC 8446 §2"
+
+[[flow.step]]
+from = "c"
+to = "s"
+both = true
+label = "[Application Data]"
+note = "Square brackets: \"protected using keys derived from sender_application_traffic_secret_N\". HTTP now flows inside."
+cite = "RFC 8446 §2"
+
+[[flow]]
+id = "dhcp"
+title = "DHCP: DORA"
+tagline = "Discover, Offer, Request, Acknowledge: how a new device gets an address without having one."
+port = "67 / 68"
+proto = "UDP"
+sources = [{ t = "RFC 2131 · Dynamic Host Configuration Protocol", u = "https://www.rfc-editor.org/rfc/rfc2131.html" }]
+nodes = [
+  { id = "cl", label = "New laptop", sub = "port 68 · no address yet" },
+  { id = "sv", label = "DHCP server", sub = "port 67" },
+]
+
+[[flow.step]]
+from = "cl"
+to = "sv"
+label = "DHCPDISCOVER (broadcast)"
+note = "\"The client broadcasts a DHCPDISCOVER message on its local physical subnet.\" Client-to-server messages go to the 'DHCP server' port (67)."
+cite = "RFC 2131 §3.1, §4.1"
+
+[[flow.step]]
+from = "sv"
+to = "cl"
+label = "DHCPOFFER · yiaddr"
+note = "Each server may answer with an offer that \"includes an available network address in the 'yiaddr' field\". Replies go to the 'DHCP client' port (68)."
+cite = "RFC 2131 §3.1, §4.1"
+
+[[flow.step]]
+from = "cl"
+to = "sv"
+label = "DHCPREQUEST · server identifier"
+note = "The client broadcasts a request that \"MUST include the 'server identifier' option\", which tells every server whose offer it took."
+cite = "RFC 2131 §3.1"
+
+[[flow.step]]
+from = "sv"
+to = "cl"
+label = "DHCPACK · lease"
+note = "The chosen server confirms with \"the configuration parameters for the requesting client\". The address is now on a lease: \"the period over which a network address is allocated\"."
+cite = "RFC 2131 §3.1, §2.2"
+
+[[flow]]
+id = "ssh"
+title = "SSH connection"
+tagline = "From TCP connect to a shell prompt: version strings, key exchange, public-key login, then a channel."
+port = "22"
+proto = "TCP"
+sources = [
+  { t = "RFC 4253 · SSH Transport Layer Protocol", u = "https://www.rfc-editor.org/rfc/rfc4253.html" },
+  { t = "RFC 4252 · SSH Authentication Protocol", u = "https://www.rfc-editor.org/rfc/rfc4252.html" },
+  { t = "RFC 4254 · SSH Connection Protocol", u = "https://www.rfc-editor.org/rfc/rfc4254.html" },
+]
+nodes = [
+  { id = "c", label = "Client", sub = "ssh" },
+  { id = "s", label = "Server", sub = "sshd :22" },
+]
+
+[[flow.step]]
+from = "c"
+to = "s"
+label = "TCP connect → :22"
+note = "\"When used over TCP/IP, the server normally listens for connections on port 22.\" (The TCP handshake happens first.)"
+cite = "RFC 4253 §4.1"
+
+[[flow.step]]
+from = "c"
+to = "s"
+both = true
+label = "SSH-2.0-softwareversion"
+note = "\"Both sides MUST send an identification string\": SSH-protoversion-softwareversion, where protoversion is 2.0."
+cite = "RFC 4253 §4.2"
+
+[[flow.step]]
+from = "c"
+to = "s"
+both = true
+label = "SSH_MSG_KEXINIT"
+note = "\"Key exchange (kex) begins by each side sending name-lists of supported algorithms.\""
+cite = "RFC 4253 §7, §7.1"
+
+[[flow.step]]
+from = "c"
+to = "s"
+label = "SSH_MSG_KEXDH_INIT · e"
+note = "The client sends its Diffie-Hellman value e."
+cite = "RFC 4253 §8"
+
+[[flow.step]]
+from = "s"
+to = "c"
+label = "SSH_MSG_KEXDH_REPLY · K_S, f, sig(H)"
+note = "The server replies with its host key K_S, its value f and a signature of the exchange hash H."
+cite = "RFC 4253 §8"
+
+[[flow.step]]
+from = "c"
+to = "s"
+both = true
+label = "SSH_MSG_NEWKEYS"
+note = "\"Key exchange ends by each side sending an SSH_MSG_NEWKEYS message.\" From here on, everything is encrypted."
+cite = "RFC 4253 §7.3"
+
+[[flow.step]]
+from = "c"
+to = "s"
+label = "SERVICE_REQUEST · ssh-userauth"
+note = "The client asks for the authentication service, whose service name is \"ssh-userauth\"."
+cite = "RFC 4253 §10 · RFC 4252 §1"
+
+[[flow.step]]
+from = "c"
+to = "s"
+label = "USERAUTH_REQUEST · publickey"
+note = "\"The only REQUIRED authentication 'method name' is 'publickey'.\" The client signs data starting with the session identifier using its private key."
+cite = "RFC 4252 §7"
+
+[[flow.step]]
+from = "s"
+to = "c"
+label = "USERAUTH_SUCCESS"
+note = "\"When the server accepts authentication, it MUST respond with\" SSH_MSG_USERAUTH_SUCCESS. (A failure lists the methods that can continue.)"
+cite = "RFC 4252 §5.1"
+
+[[flow.step]]
+from = "c"
+to = "s"
+label = "CHANNEL_OPEN · session"
+note = "The client opens a \"session\" channel with its channel number, window size and maximum packet size."
+cite = "RFC 4254 §6.1"
+
+[[flow.step]]
+from = "s"
+to = "c"
+label = "CHANNEL_OPEN_CONFIRMATION"
+note = "The server confirms and gives its own channel number and window."
+cite = "RFC 4254 §5.1"
+
+[[flow.step]]
+from = "c"
+to = "s"
+label = "CHANNEL_REQUEST · shell"
+note = "Ask for a shell (or \"exec\" with a command)."
+cite = "RFC 4254 §6.5"
+
+[[flow.step]]
+from = "c"
+to = "s"
+both = true
+label = "CHANNEL_DATA"
+note = "Keystrokes one way, terminal output the other, all inside the encrypted transport."
+cite = "RFC 4254 §5.2"
+
+[[flow]]
+id = "http"
+title = "HTTP request and response"
+tagline = "A request line, headers, a blank line; a status line back. On HTTPS it all rides inside TLS."
+port = "80 / 443"
+proto = "TCP"
+sources = [
+  { t = "RFC 9112 · HTTP/1.1", u = "https://www.rfc-editor.org/rfc/rfc9112.html" },
+  { t = "RFC 9110 · HTTP Semantics", u = "https://www.rfc-editor.org/rfc/rfc9110.html" },
+]
+nodes = [
+  { id = "c", label = "Browser", sub = "user agent" },
+  { id = "s", label = "Web server", sub = "www.example.org" },
+]
+
+[[flow.step]]
+from = "c"
+to = "s"
+label = "TCP (+ TLS) handshake"
+note = "First a TCP connection, and for https a TLS handshake: a client \"MUST ensure that its HTTP requests for an 'https' resource are secured\" before sending them. See the TCP and TLS flows."
+cite = "RFC 9110 §4.2.2"
+
+[[flow.step]]
+from = "c"
+to = "s"
+label = "GET /where?q=now HTTP/1.1"
+note = "request-line = method SP request-target SP HTTP-version. GET \"requests transfer of a current selected representation for the target resource.\" (The RFC's own example.)"
+cite = "RFC 9112 §3, §3.2.1 · RFC 9110 §9.3.1"
+
+[[flow.step]]
+from = "c"
+to = "s"
+label = "Host: www.example.org ⏎⏎"
+note = "A client \"MUST send a Host header field\" in every HTTP/1.1 request; a server answers 400 to one without it. A blank line (CRLF) ends the headers."
+cite = "RFC 9112 §2.1, §3.2"
+
+[[flow.step]]
+from = "s"
+to = "c"
+label = "HTTP/1.1 200 OK"
+note = "status-line = HTTP-version SP status-code SP [reason-phrase]. 200 \"indicates that the request has succeeded.\""
+cite = "RFC 9112 §4 · RFC 9110 §15.3.1"
+
+[[flow.step]]
+from = "s"
+to = "c"
+label = "headers ⏎⏎ body"
+note = "Header fields, a blank line, then the message body: the HTML, image or JSON you asked for."
+cite = "RFC 9112 §2.1"
+
+[[flow.step]]
+from = "c"
+to = "s"
+label = "next request, same connection"
+note = "\"HTTP/1.1 defaults to the use of 'persistent connections'\", so the next request reuses the connection instead of a new handshake."
+cite = "RFC 9112 §9.3"
